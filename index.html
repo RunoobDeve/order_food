@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>30天·早中晚打卡</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', sans-serif;
+        }
+
+        /* 设置背景图，使用 fixed 固定 */
+        body {
+            background-color: #fdfaf5;
+            background-image: url('https://i.postimg.cc/0QFTbWfD/a8cc51c2bc91c6276a3f1f8b309695ab.jpg');
+            background-size: cover;
+            background-position: center top;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            padding: 12px 10px 28px;
+            color: #1f2e1f;
+            line-height: 1.55;
+            font-size: 16px;
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* 半透明白色遮罩 */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255, 255, 255, 0.1);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 640px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 头部 */
+        .header {
+            text-align: center;
+            margin-bottom: 14px;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: -0.4px;
+            color: #254225;
+            display: inline-block;
+            border-bottom: 4px solid #b7cfb7;
+            padding-bottom: 6px;
+            margin-bottom: 6px;
+            line-height: 1.2;
+            text-shadow: 0 2px 6px rgba(255,255,255,0.8);
+        }
+
+        .header p {
+            color: #686868;
+            font-size: 0.88rem;
+            text-shadow: 0 1px 4px rgba(255,255,255,0.8);
+        }
+
+        /* 快捷日期筛选栏（按天） */
+        .filter-bar {
+            background: rgba(255, 252, 248, 0.92);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            border-radius: 24px;
+            padding: 12px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            border: 1px solid #e7dfd5;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .filter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #475b47;
+            padding: 0 4px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-clear {
+            background: #e8e0d6;
+            border: none;
+            border-radius: 30px;
+            padding: 6px 14px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #3f543f;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s;
+            font-family: inherit;
+        }
+
+        .btn-clear:active {
+            background: #d8cec1;
+        }
+
+        /* 清除打卡记录按钮（红色调，谨慎操作） */
+        .btn-reset {
+            background: #fae9e8;
+            color: #9b3e3b;
+            border: 1px solid #e8cecc;
+        }
+
+        .btn-reset:active {
+            background: #f5d7d5;
+        }
+
+        /* 天数的快捷标签 */
+        .day-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            max-height: 140px; /* 限制高度，超出滚动 */
+            overflow-y: auto;
+            padding: 4px;
+            scrollbar-width: thin;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* 自定义滚动条(可选) */
+        .day-chips::-webkit-scrollbar {
+            width: 4px;
+        }
+        .day-chips::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 4px;
+        }
+
+        .day-chip {
+            background: #f4f0ea;
+            border: 1px solid #d6cec2;
+            border-radius: 30px;
+            padding: 6px 12px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: #4b5a4b;
+            cursor: pointer;
+            transition: all 0.15s;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+            flex: 0 0 auto;
+        }
+
+        .day-chip:active {
+            transform: scale(0.95);
+        }
+
+        .day-chip.active {
+            background: #5a7e5a;
+            border-color: #4a6e4a;
+            color: white;
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(90, 126, 90, 0.3);
+        }
+
+        /* 统计条 */
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            gap: 8px;
+            margin-bottom: 16px;
+            background: rgba(255, 253, 249, 0.92);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            border-radius: 50px;
+            padding: 10px 8px;
+            border: 1px solid #e8e0d6;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #3b4e3b;
+            flex-wrap: wrap;
+        }
+
+        .stats-bar span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        .stats-bar .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .stats-bar .dot.bf { background: #d18f3a; }
+        .stats-bar .dot.lunch { background: #578a57; }
+        .stats-bar .dot.dinner { background: #9b6f5c; }
+
+        /* 每日卡片 */
+        .day-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            border-radius: 24px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.03);
+            border: 1px solid rgba(234, 227, 217, 0.8);
+            margin-bottom: 16px;
+            overflow: hidden;
+            transition: box-shadow 0.2s;
+        }
+
+        .day-card.hidden {
+            display: none;
+        }
+
+        .day-badge {
+            background: rgba(234, 228, 219, 0.85);
+            padding: 12px 18px;
+            font-weight: 700;
+            font-size: 1.15rem;
+            color: #253e25;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px dashed #d2cabd;
+            letter-spacing: 0.3px;
+        }
+
+        .day-badge .tag {
+            background: rgba(206, 218, 201, 0.9);
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: #1f331f;
+            white-space: nowrap;
+        }
+
+        /* 三餐区块 */
+        .meal {
+            padding: 14px 18px 12px;
+            border-bottom: 1px solid rgba(241, 236, 229, 0.6);
+        }
+
+        .meal:last-child {
+            border-bottom: none;
+            padding-bottom: 18px;
+        }
+
+        .meal-head {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 0.92rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .meal-head .icon {
+            font-size: 1.15rem;
+            line-height: 1;
+        }
+
+        .meal.breakfast .meal-head { color: #a86a1e; }
+        .meal.lunch .meal-head { color: #2b662b; }
+        .meal.dinner .meal-head { color: #7d5342; }
+
+        /* 打卡按钮 */
+        .check-btn {
+            margin-left: auto;
+            background: rgba(243, 240, 235, 0.9);
+            border: 1.5px solid #d6cec2;
+            border-radius: 30px;
+            padding: 5px 14px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: #7a7a7a;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s;
+            font-family: inherit;
+            white-space: nowrap;
+            -webkit-appearance: none;
+            appearance: none;
+            user-select: none;
+        }
+
+        .check-btn .check-icon {
+            font-size: 0.9rem;
+            line-height: 1;
+        }
+
+        .check-btn:active {
+            transform: scale(0.96);
+        }
+
+        .check-btn.checked {
+            background: rgba(220, 234, 217, 0.95);
+            border-color: #7aa87a;
+            color: #2a5e2a;
+        }
+
+        .check-btn.checked .check-icon {
+            color: #2a7a2a;
+        }
+
+        .meal.checked-meal {
+            background: rgba(250, 255, 248, 0.7);
+        }
+
+        .meal-body {
+            font-size: 0.93rem;
+            color: #2d2d2d;
+            line-height: 1.65;
+        }
+
+        .meal-body p {
+            margin-bottom: 6px;
+            word-break: break-word;
+        }
+
+        .meal-body .ingredients {
+            font-weight: 400;
+            color: #363636;
+        }
+
+        .meal-body .drink {
+            font-size: 0.87rem;
+            color: #686868;
+            font-style: italic;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 4px;
+        }
+
+        .calories {
+            display: inline-block;
+            background: rgba(232, 239, 228, 0.9);
+            border-radius: 30px;
+            padding: 5px 14px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #245024;
+            margin-top: 8px;
+            line-height: 1.2;
+        }
+
+        .lunch .calories, .dinner .calories {
+            background: rgba(240, 230, 222, 0.9);
+            color: #523a2d;
+        }
+
+        .meal-body strong {
+            font-weight: 600;
+            color: #294029;
+        }
+
+        /* 底部 */
+        .footer-note {
+            margin-top: 28px;
+            text-align: center;
+            font-size: 0.78rem;
+            color: #8f8f8f;
+            border-top: 1px solid rgba(224, 216, 205, 0.6);
+            padding-top: 18px;
+            line-height: 1.5;
+            text-shadow: 0 1px 4px rgba(255,255,255,0.9);
+        }
+
+        /* 小屏优化 */
+        @media (max-width: 380px) {
+            body { padding: 8px 6px 20px; }
+            .day-badge { font-size: 1.05rem; padding: 10px 14px; }
+            .meal { padding: 12px 14px 10px; }
+            .meal-body { font-size: 0.88rem; }
+            .header h1 { font-size: 1.55rem; }
+            .check-btn { padding: 4px 10px; font-size: 0.72rem; }
+        }
+
+        /* 平板双列 */
+        @media (min-width: 640px) {
+            .container {
+                max-width: 1100px;
+                padding: 0 8px;
+            }
+            body { padding: 24px 18px 36px; }
+            .day-grid {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 16px;
+                align-items: start;
+            }
+            .day-card {
+                margin-bottom: 0;
+            }
+            .header h1 { font-size: 2.2rem; }
+        }
+
+        /* 大屏三列 */
+        @media (min-width: 1000px) {
+            .day-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 18px;
+            }
+        }
+
+        /* 触摸反馈 */
+        .day-card:active {
+            transform: scale(0.997);
+            transition: transform 0.05s;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>📋 30天 · 早中晚</h1>
+        <p>每日三餐打卡 · 备注餐搭配</p>
+    </div>
+
+    <!-- 快捷日期筛选栏（按天） -->
+    <div class="filter-bar">
+        <div class="filter-header">
+            <span>📅 筛选天数</span>
+            <div class="filter-actions">
+                <button class="btn-clear" id="clearFilter" type="button">显示全部</button>
+                <button class="btn-clear btn-reset" id="resetChecks" type="button">清除所有打卡</button>
+            </div>
+        </div>
+        <div class="day-chips" id="dayChips">
+            <!-- 由 JS 动态生成第1天到第30天的标签 -->
+        </div>
+    </div>
+
+    <!-- 统计条 -->
+    <div class="stats-bar" id="statsBar">
+        <span><span class="dot bf"></span> 早餐 <strong id="bfCount">0</strong>/30</span>
+        <span><span class="dot lunch"></span> 中餐 <strong id="lunchCount">0</strong>/30</span>
+        <span><span class="dot dinner"></span> 晚餐 <strong id="dinnerCount">0</strong>/30</span>
+    </div>
+
+    <!-- 每日卡片容器 -->
+    <div class="day-grid" id="dayGrid"></div>
+
+    <div class="footer-note">
+        ⏱ 数据整合自「早餐.csv」「中餐(1).csv」「晚餐(2)(1).csv」· 热量为约值<br>
+        ✅ 点击每餐右侧按钮可标记已吃
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ---------- 原始数据 ----------
+        const breakfastData = [
+            [1, "全麦吐司2片+水煮蛋1个切片+生菜20g+番茄片40g+黑胡椒少许", "白开水250ml"],
+            [2, "全麦吐司2片+煎鸡胸50g+紫甘蓝丝30g+甜玉米粒30g+黑胡椒少许", "白开水250ml"],
+            [3, "全麦吐司2片+水浸金枪鱼50g+甜玉米粒30g+生菜20g+黑胡椒少许", "白开水250ml"],
+            [4, "全麦吐司2片+煎豆腐50g+水煮蛋1个+菠菜20g+柠檬汁几滴", "白开水250ml"],
+            [5, "全麦吐司2片+低盐火腿2片约30g+番茄片40g+生菜20g+黑胡椒少许", "白开水250ml"],
+            [6, "全麦吐司2片+虾仁50g+炒蛋1个+菠菜20g+黑胡椒少许", "白开水250ml"],
+            [7, "全麦吐司2片+卤牛肉片40g+紫甘蓝丝30g+生菜20g+黑胡椒少许", "白开水250ml"],
+            [8, "全麦吐司2片+煎老豆腐80g+生菜20g+番茄片40g+黑胡椒少许", "白开水250ml"],
+            [9, "全麦吐司2片+少油培根1片约15g+土豆泥60g（无奶无酱）+生菜20g", "白开水250ml"],
+            [10, "全麦吐司2片+炒蛋1个+紫甘蓝丝30g+番茄片40g+黑胡椒少许", "白开水250ml"],
+            [11, "全麦吐司2片+鸡胸50g+蒸南瓜片50g+生菜20g+黑胡椒少许", "白开水250ml"],
+            [12, "全麦吐司2片+水浸金枪鱼50g+紫甘蓝碎10g+生菜20g+柠檬汁几滴", "白开水250ml"],
+            [13, "全麦吐司2片+牛肉片40g+炒蘑菇50g+菠菜20g+黑胡椒少许", "白开水250ml"],
+            [14, "全麦吐司2片+虾仁50g+水煮蛋1个+生菜20g+柠檬汁几滴", "白开水250ml"],
+            [15, "全麦吐司2片+低盐火腿2片约30g+煎蛋1个+番茄片40g+生菜20g+黑胡椒少许", "白开水250ml"],
+            [16, "全麦吐司2片+鸡胸50g+甜玉米粒30g+生菜20g+黑胡椒少许", "白开水250ml"],
+            [17, "全麦吐司2片+煎豆腐80g+炒蛋1个+紫甘蓝丝30g+黑胡椒少许", "白开水250ml"],
+            [18, "全麦吐司2片+水浸金枪鱼50g+番茄片40g+生菜20g+黑胡椒少许", "白开水250ml"],
+            [19, "全麦卷饼1张约60g+牛肉片40g+紫甘蓝丝30g+生菜20g+黑胡椒少许", "白开水250ml"],
+            [20, "全麦吐司2片+虾仁50g+鸡蛋1个+菠菜20g+黑胡椒少许", "白开水250ml"],
+            [21, "全麦吐司2片+鸡胸50g+水煮蛋1个+番茄片40g+生菜20g+黑胡椒少许", "白开水250ml"],
+            [22, "全麦吐司2片+少油培根1片约15g+蘑菇50g+生菜20g+黑胡椒少许", "白开水250ml"],
+            [23, "全麦吐司2片+低盐火腿2片约30g+甜玉米粒30g+生菜20g+黑胡椒少许", "白开水250ml"],
+            [24, "全麦吐司2片+煎豆腐80g+紫甘蓝丝30g+番茄片40g+黑胡椒少许", "白开水250ml"],
+            [25, "全麦吐司2片+牛肉片40g+番茄片40g+生菜30g+黑胡椒少许", "白开水250ml"],
+            [26, "全麦吐司2片+炒蛋1个+蘑菇50g+菠菜20g+黑胡椒少许", "白开水250ml"],
+            [27, "全麦吐司2片+鸡胸50g+紫甘蓝丝30g+甜玉米粒30g+生菜20g+黑胡椒少许", "白开水250ml"],
+            [28, "全麦吐司2片+水浸金枪鱼50g+菠菜20g+番茄片40g+柠檬汁几滴", "白开水250ml"],
+            [29, "全麦吐司2片+虾仁50g+紫甘蓝丝30g+生菜20g+黑胡椒少许", "白开水250ml"],
+            [30, "全麦吐司2片+低盐火腿2片约30g+煎蛋1个+煎豆腐50g+生菜20g+黑胡椒少许", "白开水250ml"]
+        ];
+
+        const lunchData = [
+            [1, "杂粮饭100g", "鸡胸150g", "西兰花200g+木耳50g+蘑菇50g", 455],
+            [2, "杂粮饭150g", "虾仁130g", "菠菜200g+蘑菇100g", 470],
+            [3, "玉米1小根（可食150g）", "龙利鱼150g", "生菜150g+黄瓜150g", 430],
+            [4, "玉米1小根（可食150g）", "瘦牛肉120g+青椒100g", "海带丝150g+黄瓜100g", 460],
+            [5, "糙米饭100g", "鸡胸120g+豆腐100g", "菌菇150g+青菜200g", 455],
+            [6, "玉米1小根（可食150g）", "去皮鸡腿130g", "芦笋150g+蘑菇150g", 435],
+            [7, "糙米饭100g", "鸡胸180g", "西兰花250g", 450],
+            [8, "杂粮饭150g", "鸡胸130g+黑椒蘑菇酱100g", "生菜沙拉200g", 480],
+            [9, "玉米1小根（可食150g）", "虾仁100g+蒸蛋1个", "青菜250g", 420],
+            [10, "杂粮饭100g", "瘦猪肉120g+芹菜100g", "木耳100g+青菜150g", 470],
+            [11, "杂粮饭100g", "卤牛腱100g", "黄瓜200g+生菜100g", 420],
+            [12, "糙米饭150g", "鸡丝100g+豆腐100g海带汤", "油麦菜250g", 470],
+            [13, "玉米1小根（可食150g）", "鲈鱼150g", "西兰花250g", 430],
+            [14, "玉米1小根（可食150g）", "鸡胸100g+鸡蛋1个", "生菜200g+海带豆腐汤1小碗", 440],
+            [15, "糙米饭100g", "鸡胸肉饼150g", "蘑菇100g+芹菜100g+生菜100g", 470],
+            [16, "杂粮饭100g", "虾仁130g", "蘑菇150g+黄瓜100g", 425],
+            [17, "糙米饭100g", "瘦牛肉120g", "西兰花250g+蘑菇100g", 480],
+            [18, "杂粮饭100g", "酱牛肉100g+无糖酸奶100g", "菠菜250g", 460],
+            [19, "玉米1小根（可食150g）", "龙利鱼150g", "芦笋200g", 400],
+            [20, "杂粮饭100g", "虾仁100g+鸡蛋1个少油炒饭", "青菜250g", 470],
+            [21, "糙米饭100g", "去皮鸡腿130g", "木耳100g+黄瓜150g", 430],
+            [22, "杂粮饭150g", "牛肉片100g", "小白菜250g", 460],
+            [23, "玉米1小根（可食150g）", "鸡胸120g+豆腐100g", "菌菇150g+青菜200g", 455],
+            [24, "玉米1根（可食200g）", "鸡胸180g", "生菜沙拉250g", 450],
+            [25, "糙米饭100g", "瘦猪肉丸子120g", "西兰花200g+青菜150g", 455],
+            [26, "杂粮饭100g", "鸡胸150g", "西兰花200g+蘑菇50g", 445],
+            [27, "糙米饭100g", "虾仁130g", "芦笋150g+蘑菇150g", 440],
+            [28, "杂粮饭150g", "鸡胸130g+黑椒蘑菇酱100g", "蘑菇150g", 475],
+            [29, "玉米1小根（可食150g）", "鲈鱼150g", "油麦菜250g", 400],
+            [30, "杂粮饭100g", "瘦牛肉120g", "西兰花150g+青菜蛋汤1小碗", 470]
+        ];
+
+        const dinnerData = [
+            [1, "杂粮饭80g", "鸡胸120g", "西兰花200g+木耳50g", 400],
+            [2, "玉米半根（可食100g）", "虾仁120g", "菠菜200g+蘑菇100g", 390],
+            [3, "糙米饭80g", "龙利鱼120g", "生菜150g+黄瓜150g", 380],
+            [4, "玉米1小根（可食150g）", "瘦牛肉100g", "海带丝150g+青菜150g", 410],
+            [5, "杂粮饭80g", "鸡胸100g+豆腐100g", "菌菇150g+青菜200g", 420],
+            [6, "玉米半根（可食100g）", "去皮鸡腿120g", "芦笋150g+蘑菇150g", 390],
+            [7, "糙米饭80g", "鸡胸150g", "西兰花250g", 400],
+            [8, "杂粮饭80g", "虾仁120g", "生菜沙拉200g+黄瓜100g", 380],
+            [9, "玉米半根（可食100g）", "虾仁100g+蒸蛋1个", "青菜250g", 380],
+            [10, "糙米饭80g", "瘦猪肉100g+芹菜100g", "木耳100g+青菜150g", 420],
+            [11, "杂粮饭80g", "卤牛腱100g", "黄瓜200g+生菜100g", 370],
+            [12, "玉米半根（可食100g）", "鸡丝100g+豆腐100g海带汤", "油麦菜250g", 400],
+            [13, "糙米饭80g", "鲈鱼150g", "西兰花250g", 390],
+            [14, "玉米半根（可食100g）", "鸡胸100g+鸡蛋1个", "生菜200g+海带豆腐汤1小碗", 420],
+            [15, "杂粮饭80g", "鸡胸肉饼120g", "蘑菇100g+芹菜100g+生菜100g", 410],
+            [16, "糙米饭80g", "虾仁120g", "蘑菇150g+黄瓜100g", 380],
+            [17, "玉米半根（可食100g）", "瘦牛肉100g", "西兰花250g+蘑菇100g", 420],
+            [18, "杂粮饭80g", "酱牛肉100g+无糖酸奶100g", "菠菜250g", 410],
+            [19, "糙米饭80g", "龙利鱼150g", "芦笋200g", 380],
+            [20, "玉米半根（可食100g）", "虾仁100g+鸡蛋1个少油炒", "青菜250g", 410],
+            [21, "杂粮饭80g", "去皮鸡腿120g", "木耳100g+黄瓜150g", 390],
+            [22, "糙米饭80g", "牛肉片100g", "小白菜250g", 400],
+            [23, "玉米半根（可食100g）", "鸡胸100g+豆腐100g", "菌菇150g+青菜200g", 410],
+            [24, "杂粮饭80g", "鸡胸150g", "生菜沙拉250g", 390],
+            [25, "糙米饭80g", "瘦猪肉丸子100g", "西兰花200g+青菜150g", 410],
+            [26, "玉米半根（可食100g）", "鸡胸120g", "西兰花200g+蘑菇50g", 380],
+            [27, "杂粮饭80g", "虾仁120g", "芦笋150g+蘑菇150g", 380],
+            [28, "糙米饭80g", "鸡胸120g", "蘑菇150g+生菜100g", 390],
+            [29, "玉米半根（可食100g）", "鲈鱼150g", "油麦菜250g", 370],
+            [30, "杂粮饭80g", "瘦牛肉100g", "西兰花150g+青菜蛋汤1小碗", 410]
+        ];
+
+        // ---------- 状态管理 ----------
+        let checkState = {};
+        let currentFilterDay = null; // null 表示显示全部
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('mealCheckState_v1');
+                if (saved) {
+                    checkState = JSON.parse(saved);
+                }
+            } catch (e) {
+                console.warn('读取打卡状态失败', e);
+                checkState = {};
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('mealCheckState_v1', JSON.stringify(checkState));
+            } catch (e) {
+                console.warn('保存打卡状态失败', e);
+            }
+        }
+
+        function getKey(day, mealType) {
+            return `${day}-${mealType}`;
+        }
+
+        function toggleCheck(day, mealType) {
+            const key = getKey(day, mealType);
+            checkState[key] = !checkState[key];
+            saveState();
+            updateButtonUI(day, mealType);
+            updateStats();
+        }
+
+        function updateButtonUI(day, mealType) {
+            const btn = document.querySelector(`.check-btn[data-day="${day}"][data-meal="${mealType}"]`);
+            if (!btn) return;
+            const key = getKey(day, mealType);
+            const checked = !!checkState[key];
+            if (checked) {
+                btn.classList.add('checked');
+                btn.querySelector('.check-text').textContent = '已吃';
+                btn.querySelector('.check-icon').textContent = '✓';
+                btn.closest('.meal')?.classList.add('checked-meal');
+            } else {
+                btn.classList.remove('checked');
+                btn.querySelector('.check-text').textContent = '未吃';
+                btn.querySelector('.check-icon').textContent = '○';
+                btn.closest('.meal')?.classList.remove('checked-meal');
+            }
+        }
+
+        function updateAllButtonUI() {
+            for (let day = 1; day <= 30; day++) {
+                ['bf', 'lunch', 'dinner'].forEach(mealType => {
+                    updateButtonUI(day, mealType);
+                });
+            }
+        }
+
+        function updateStats() {
+            let bfCount = 0, lunchCount = 0, dinnerCount = 0;
+            for (let day = 1; day <= 30; day++) {
+                if (checkState[getKey(day, 'bf')]) bfCount++;
+                if (checkState[getKey(day, 'lunch')]) lunchCount++;
+                if (checkState[getKey(day, 'dinner')]) dinnerCount++;
+            }
+            document.getElementById('bfCount').textContent = bfCount;
+            document.getElementById('lunchCount').textContent = lunchCount;
+            document.getElementById('dinnerCount').textContent = dinnerCount;
+        }
+
+        // ---------- 渲染卡片 ----------
+        function buildDayCards() {
+            const grid = document.getElementById('dayGrid');
+            let html = '';
+
+            for (let day = 1; day <= 30; day++) {
+                const bf = breakfastData[day - 1];
+                const lunch = lunchData[day - 1];
+                const dinner = dinnerData[day - 1];
+
+                const bfText = bf[1];
+                const bfDrink = bf[2];
+                const lunchStaple = lunch[1];
+                const lunchProtein = lunch[2];
+                const lunchVeg = lunch[3];
+                const lunchCal = lunch[4];
+                const dinnerStaple = dinner[1];
+                const dinnerProtein = dinner[2];
+                const dinnerVeg = dinner[3];
+                const dinnerCal = dinner[4];
+
+                const bfChecked = !!checkState[getKey(day, 'bf')];
+                const lunchChecked = !!checkState[getKey(day, 'lunch')];
+                const dinnerChecked = !!checkState[getKey(day, 'dinner')];
+
+                const bfMealClass = bfChecked ? 'meal breakfast checked-meal' : 'meal breakfast';
+                const lunchMealClass = lunchChecked ? 'meal lunch checked-meal' : 'meal lunch';
+                const dinnerMealClass = dinnerChecked ? 'meal dinner checked-meal' : 'meal dinner';
+
+                const bfBtnClass = bfChecked ? 'check-btn checked' : 'check-btn';
+                const lunchBtnClass = lunchChecked ? 'check-btn checked' : 'check-btn';
+                const dinnerBtnClass = dinnerChecked ? 'check-btn checked' : 'check-btn';
+
+                const bfBtnText = bfChecked ? '已吃' : '未吃';
+                const bfBtnIcon = bfChecked ? '✓' : '○';
+                const lunchBtnText = lunchChecked ? '已吃' : '未吃';
+                const lunchBtnIcon = lunchChecked ? '✓' : '○';
+                const dinnerBtnText = dinnerChecked ? '已吃' : '未吃';
+                const dinnerBtnIcon = dinnerChecked ? '✓' : '○';
+
+                // 初始状态下不隐藏，通过 filter 控制
+                html += `
+                    <div class="day-card" data-day="${day}">
+                        <div class="day-badge">
+                            第 ${day} 天
+                            <span class="tag">🥗 三餐</span>
+                        </div>
+                        <!-- 早餐 -->
+                        <div class="${bfMealClass}">
+                            <div class="meal-head">
+                                <span class="icon">☀️</span> 早餐 · 三明治
+                                <button class="${bfBtnClass}" data-day="${day}" data-meal="bf" type="button" aria-label="标记早餐是否已吃">
+                                    <span class="check-icon">${bfBtnIcon}</span>
+                                    <span class="check-text">${bfBtnText}</span>
+                                </button>
+                            </div>
+                            <div class="meal-body">
+                                <p class="ingredients">${bfText}</p>
+                                <p class="drink">🥤 ${bfDrink}</p>
+                            </div>
+                        </div>
+                        <!-- 中餐 -->
+                        <div class="${lunchMealClass}">
+                            <div class="meal-head">
+                                <span class="icon">🍚</span> 中餐
+                                <button class="${lunchBtnClass}" data-day="${day}" data-meal="lunch" type="button" aria-label="标记中餐是否已吃">
+                                    <span class="check-icon">${lunchBtnIcon}</span>
+                                    <span class="check-text">${lunchBtnText}</span>
+                                </button>
+                            </div>
+                            <div class="meal-body">
+                                <p><strong>主食：</strong>${lunchStaple}</p>
+                                <p><strong>蛋白质：</strong>${lunchProtein}</p>
+                                <p><strong>蔬菜：</strong>${lunchVeg}</p>
+                                <span class="calories">约 ${lunchCal} kcal</span>
+                            </div>
+                        </div>
+                        <!-- 晚餐 -->
+                        <div class="${dinnerMealClass}">
+                            <div class="meal-head">
+                                <span class="icon">🌙</span> 晚餐
+                                <button class="${dinnerBtnClass}" data-day="${day}" data-meal="dinner" type="button" aria-label="标记晚餐是否已吃">
+                                    <span class="check-icon">${dinnerBtnIcon}</span>
+                                    <span class="check-text">${dinnerBtnText}</span>
+                                </button>
+                            </div>
+                            <div class="meal-body">
+                                <p><strong>主食：</strong>${dinnerStaple}</p>
+                                <p><strong>蛋白质：</strong>${dinnerProtein}</p>
+                                <p><strong>蔬菜：</strong>${dinnerVeg}</p>
+                                <span class="calories">约 ${dinnerCal} kcal</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            grid.innerHTML = html;
+
+            grid.addEventListener('click', function(e) {
+                const btn = e.target.closest('.check-btn');
+                if (!btn) return;
+                const day = parseInt(btn.dataset.day, 10);
+                const mealType = btn.dataset.meal;
+                if (day && mealType) {
+                    toggleCheck(day, mealType);
+                }
+            });
+
+            updateAllButtonUI();
+            updateStats();
+        }
+
+        // ---------- 快捷天数筛选功能 ----------
+        function setupDayFilter() {
+            const chipsContainer = document.getElementById('dayChips');
+            const clearBtn = document.getElementById('clearFilter');
+
+            // 生成 1-30 天的标签
+            let chipsHtml = '';
+            for (let i = 1; i <= 30; i++) {
+                chipsHtml += `<div class="day-chip" data-day="${i}">第${i}天</div>`;
+            }
+            chipsContainer.innerHTML = chipsHtml;
+
+            // 筛选逻辑
+            function applyFilter(targetDay) {
+                const cards = document.querySelectorAll('.day-card');
+                const chips = document.querySelectorAll('.day-chip');
+
+                // 更新标签激活状态
+                chips.forEach(chip => {
+                    const dayNum = parseInt(chip.dataset.day, 10);
+                    if (targetDay === dayNum) {
+                        chip.classList.add('active');
+                    } else {
+                        chip.classList.remove('active');
+                    }
+                });
+
+                // 显示/隐藏卡片
+                cards.forEach(card => {
+                    const dayNum = parseInt(card.dataset.day, 10);
+                    if (targetDay === null || dayNum === targetDay) {
+                        card.classList.remove('hidden');
+                    } else {
+                        card.classList.add('hidden');
+                    }
+                });
+
+                currentFilterDay = targetDay;
+            }
+
+            // 点击标签事件
+            chipsContainer.addEventListener('click', function(e) {
+                const chip = e.target.closest('.day-chip');
+                if (!chip) return;
+                const day = parseInt(chip.dataset.day, 10);
+                
+                // 如果点击的是已经激活的标签，则取消筛选（显示全部）
+                if (currentFilterDay === day) {
+                    applyFilter(null);
+                } else {
+                    applyFilter(day);
+                }
+            });
+
+            // 显示全部按钮
+            clearBtn.addEventListener('click', function() {
+                applyFilter(null);
+            });
+
+            // 初始化：显示全部
+            applyFilter(null);
+        }
+
+        // ---------- 清除打卡状态功能 ----------
+        function setupResetButton() {
+            const resetBtn = document.getElementById('resetChecks');
+            
+            resetBtn.addEventListener('click', function() {
+                // 如果当前没有任何打卡记录，直接提示无需清除
+                const hasAnyCheck = Object.values(checkState).some(val => val === true);
+                if (!hasAnyCheck) {
+                    alert('当前没有已打卡的记录哦～');
+                    return;
+                }
+
+                // 二次确认，防止误触
+                const confirmed = confirm('确定要清除所有「已吃」的打卡记录吗？\n此操作不可撤销。');
+                if (!confirmed) return;
+
+                // 清空状态对象
+                checkState = {};
+                
+                // 同步清除本地存储
+                try {
+                    localStorage.removeItem('mealCheckState_v1');
+                } catch (e) {
+                    console.warn('清除本地存储失败', e);
+                }
+
+                // 更新界面
+                updateAllButtonUI();
+                updateStats();
+
+                // 给出友好提示
+                alert('✅ 所有打卡记录已清除！');
+            });
+        }
+
+        // ---------- 初始化 ----------
+        function init() {
+            loadState();
+            buildDayCards();
+            setupDayFilter();
+            setupResetButton();
+            updateStats();
+        }
+
+        init();
+    })();
+</script>
+</body>
+</html>
